@@ -1,3 +1,9 @@
 packages:
   - apps/*
   - packages/*
+
+# pnpm runs no install scripts unless allowed here. Both ship prebuilt binaries,
+# so their scripts (fallback builds) aren't needed.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
