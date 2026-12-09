@@ -4,9 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "jest"
   },
   "dependencies": {
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@jest/globals": "30.5.2",
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "jest": "30.5.2"
   }
 }
