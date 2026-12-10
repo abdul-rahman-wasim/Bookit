@@ -1,0 +1,85 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from '@jest/globals';
+import { pino } from 'pino';
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { UserModel } from '../../src/modules/users/user.model';
+import { testConfig } from '../helpers/config';
+import { startTestDb } from '../helpers/db';
+
+let testDb: Awaited<ReturnType<typeof startTestDb>>;
+let app: ReturnType<typeof createApp>;
+
+beforeAll(async () => {
+  testDb = await startTestDb();
+  app = createApp({ config: testConfig(), logger: pino({ level: 'silent' }), db: testDb.db });
+}, 120_000);
+
+afterEach(() => testDb.clear());
+afterAll(() => testDb.stop());
+
+const ann = { email: 'ann@mail.test', password: 'correct horse', name: 'Ann' };
+const register = (body: object) => request(app).post('/api/v1/auth/register').send(body);
+const login = (body: object) => request(app).post('/api/v1/auth/login').send(body);
+
+describe('POST /api/v1/auth/register', () => {
+  it('creates a customer, stores only a bcrypt hash and never returns it', async () => {
+    const res = await register({ ...ann, email: ' Ann@Mail.TEST ' });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({
+      token: expect.any(String),
+      user: {
+        id: expect.any(String),
+        email: 'ann@mail.test',
+        name: 'Ann',
+        role: 'customer',
+        createdAt: expect.any(String),
+      },
+    });
+
+    const stored = await UserModel.findOne({ email: 'ann@mail.test' });
+    expect(stored?.passwordHash).toMatch(/^\$2[aby]\$12\$/);
+    expect(stored?.passwordHash).not.toContain(ann.password);
+  });
+
+  it('rejects an attempt to register as an admin', async () => {
+    const res = await register({ ...ann, role: 'admin' });
+
+    expect(res.status).toBe(400);
+    expect(await UserModel.countDocuments()).toBe(0);
+  });
+
+  it('rejects a duplicate email with a 409', async () => {
+    await register(ann);
+    const res = await register({ ...ann, name: 'Someone else' });
+
+    expect(res.status).toBe(409);
+  });
+});
+
+describe('POST /api/v1/auth/login', () => {
+  it('returns a token for the right password', async () => {
+    await register(ann);
+    const res = await login({ email: ann.email, password: ann.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ token: expect.any(String) });
+  });
+
+  it('gives the same 401 for a wrong password and an unknown email', async () => {
+    await register(ann);
+    const wrongPassword = await login({ email: ann.email, password: 'wrong password' });
+    const unknownEmail = await login({ email: 'nobody@mail.test', password: 'wrong password' });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(unknownEmail.status).toBe(401);
+    expect(unknownEmail.body).toEqual(wrongPassword.body);
+  });
+
+  it('rejects a query operator in place of the email', async () => {
+    await register(ann);
+    const res = await login({ email: { $ne: 'nobody' }, password: ann.password });
+
+    expect(res.status).toBe(400);
+  });
+});

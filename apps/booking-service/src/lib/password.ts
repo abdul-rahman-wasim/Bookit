@@ -12,3 +12,8 @@ export function hashPassword(password: string): Promise<string> {
 export function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
+
+// A real bcrypt hash of a random string nobody knows. Login compares against it when the
+// email doesn't exist, so that path takes as long as a wrong password and response times
+// don't reveal which emails are registered.
+export const DUMMY_HASH = '$2b$12$CHPe7VIcC5cIPO.zWobfIeuPj9qnrflfJlw1M.LLOsvFAro9OkeAy';

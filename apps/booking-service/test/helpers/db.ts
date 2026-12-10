@@ -6,6 +6,8 @@ import { connectDb } from '../../src/db';
 export async function startTestDb() {
   const server = await MongoMemoryServer.create();
   const db = await connectDb(server.getUri());
+  // Build indexes (e.g. unique email) before tests run, so they behave like production.
+  await db.syncIndexes();
 
   return {
     db,

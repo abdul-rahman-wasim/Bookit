@@ -8,6 +8,7 @@ import { isConnected } from './db';
 import { AppError } from './lib/errors';
 import { errorHandler } from './middleware/error-handler';
 import { requestLogger } from './middleware/request-logger';
+import { authRouter } from './modules/auth/auth.routes';
 
 type AppDeps = { config: Config; logger: Logger; db: Connection };
 
@@ -32,6 +33,8 @@ export function createApp({ config, logger, db }: AppDeps): Express {
     const ready = isConnected(db);
     res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
   });
+
+  app.use('/api/v1/auth', authRouter(config));
 
   // Reached only when no route matched.
   app.use((req, _res, next) => {
