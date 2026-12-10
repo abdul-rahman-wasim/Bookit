@@ -1,6 +1,7 @@
 import type { ProblemDetails } from '@bookit/contracts/api';
 import type { ErrorRequestHandler } from 'express';
 import { STATUS_CODES } from 'node:http';
+import { ZodError } from 'zod';
 import { AppError } from '../lib/errors';
 
 // Errors from Express's own middleware (e.g. invalid JSON, body too large) carry a
@@ -17,6 +18,20 @@ function isExposedHttpError(error: unknown): error is { status: number; message:
 }
 
 function toProblem(error: unknown): ProblemDetails {
+  // Handlers parse input with `Schema.parse(req.body)`; a failure lands here as a 400
+  // listing every invalid field, so a form can show all errors at once.
+  if (error instanceof ZodError) {
+    return {
+      type: 'about:blank',
+      title: 'Bad Request',
+      status: 400,
+      detail: 'Request validation failed',
+      errors: error.issues.map((issue) => ({
+        path: issue.path.map(String).join('.'),
+        message: issue.message,
+      })),
+    };
+  }
   if (error instanceof AppError || isExposedHttpError(error)) {
     return {
       type: 'about:blank',
