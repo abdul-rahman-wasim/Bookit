@@ -3,11 +3,10 @@ import mongoose from 'mongoose';
 import { pino } from 'pino';
 import request from 'supertest';
 import { createApp } from '../../src/app';
-import { loadConfig } from '../../src/config';
+import { testConfig } from '../helpers/config';
 
 const app = createApp({
-  config: loadConfig({
-    MONGO_URI: 'mongodb://localhost:27017/bookit_test',
+  config: testConfig({
     CORS_ORIGINS: 'http://allowed.test',
   }),
   logger: pino({ level: 'silent' }),

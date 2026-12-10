@@ -17,6 +17,8 @@ const Env = z.object({
         .filter(Boolean),
     )
     .pipe(z.array(z.url()).min(1)),
+  // Signs access tokens. Anyone who knows it can mint an admin token, so no default.
+  JWT_SECRET: z.string().min(32, 'Must be at least 32 characters'),
 });
 
 export type Config = z.infer<typeof Env>;

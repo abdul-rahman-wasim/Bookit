@@ -9,6 +9,9 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true },
     name: { type: String, required: true, trim: true },
     role: { type: String, enum: Role.options, required: true, default: 'customer' },
+    // Copied into every access token. Incrementing it revokes all of the user's tokens
+    // (logout everywhere, password change) without a server-side session store.
+    tokenVersion: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
 );

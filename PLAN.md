@@ -46,7 +46,7 @@ Local AWS: LocalStack (:4566) for S3, SQS, SNS, Lambda and EventBridge.
 | D7 | Idempotent consumer: unique `notifications.eventId` plus a status-aware retry (see R2) | No duplicate notifications on redelivery, and no lost notifications after a crash. |
 | D8 | Reminder job reads data through the booking-service internal API (option A) | Keeps D3; the Lambda checks the response against the contract. Deterministic eventId `reminder:{bookingId}:{startsAt}`. |
 | D9 | Express 5, Node 24 LTS, AWS SDK v3, pino, Zod-validated config | Current defaults; Express 5 sends async errors to the error handler without wrappers. |
-| D10 | JWT access token (1h, HS256 pinned), bcrypt, roles customer/admin | Mirrors the Go RBAC experience. Refresh tokens left out on purpose. |
+| D10 | JWT access token (1h, HS256 pinned, claims only `sub` + `ver`), per-user `tokenVersion` for revocation, bcrypt via `bcryptjs` (pure JS, so no native build step), roles customer/admin read from the DB per request | Mirrors the Go RBAC experience. Refresh tokens left out on purpose. |
 | D11 | Jest + Supertest + mongodb-memory-server + aws-sdk-client-mock | User's requested stack; the most common in Node job ads. |
 | D12 | Services bundled with tsup for Docker; multi-stage, non-root images | Small images that contain only that service. |
 
