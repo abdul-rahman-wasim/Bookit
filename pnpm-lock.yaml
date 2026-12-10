@@ -32,6 +32,9 @@ importers:
 
   apps/booking-service:
     dependencies:
+      '@bookit/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       cors:
         specifier: 2.8.6
         version: 2.8.6

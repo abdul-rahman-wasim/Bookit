@@ -1,10 +1,15 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import type { Logger } from 'pino';
 import type { Config } from './config';
+import { AppError } from './lib/errors';
+import { errorHandler } from './middleware/error-handler';
+
+type AppDeps = { config: Config; logger: Logger };
 
 // Builds the app without starting a server, so tests can call it directly with Supertest.
-export function createApp(config: Config): Express {
+export function createApp({ config, logger }: AppDeps): Express {
   const app = express();
 
   // Middleware runs in the order it is registered, for every request.
@@ -16,6 +21,12 @@ export function createApp(config: Config): Express {
   app.get('/health/live', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  // Reached only when no route matched.
+  app.use((req, _res, next) => {
+    next(new AppError(404, `No route for ${req.method} ${req.path}`));
+  });
+  app.use(errorHandler(logger)); // must be registered last
 
   return app;
 }
