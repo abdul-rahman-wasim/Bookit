@@ -1,5 +1,5 @@
-import { Role } from '@bookit/contracts/api';
-import { model, Schema, type InferSchemaType } from 'mongoose';
+import { Role, type User } from '@bookit/contracts/api';
+import { model, Schema, type HydratedDocument, type InferSchemaType } from 'mongoose';
 
 const userSchema = new Schema(
   {
@@ -17,4 +17,16 @@ const userSchema = new Schema(
 );
 
 export type UserRecord = InferSchemaType<typeof userSchema>;
+export type UserDocument = HydratedDocument<UserRecord>;
 export const UserModel = model('User', userSchema);
+
+// The public view of a user. Lists fields explicitly, so new internal fields stay internal.
+export function toUser(user: UserDocument): User {
+  return {
+    id: user._id.toString(),
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
