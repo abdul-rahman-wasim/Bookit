@@ -6,7 +6,12 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts | pino-pretty",
     "typecheck": "tsc -p .",
-    "test": "jest"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "8.0.40"
+    }
   },
   "dependencies": {
     "@bookit/contracts": "workspace:*",
@@ -26,6 +31,7 @@
     "@types/express": "5.0.6",
     "@types/supertest": "7.2.1",
     "jest": "30.5.2",
+    "mongodb-memory-server": "12.0.0",
     "pino-pretty": "13.2.0",
     "supertest": "7.3.2",
     "tsx": "4.23.15"

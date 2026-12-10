@@ -8,3 +8,5 @@ allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false
   esbuild: false
+  # Downloads MongoDB in postinstall; without it the binary downloads on first test run.
+  mongodb-memory-server: false
