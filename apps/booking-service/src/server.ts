@@ -4,7 +4,7 @@ import { createLogger } from './lib/logger';
 
 const config = loadConfig();
 const logger = createLogger(config);
-const app = createApp(config);
+const app = createApp({ config, logger });
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
