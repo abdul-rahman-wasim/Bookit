@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import mongoose from 'mongoose';
 import { pino } from 'pino';
 import request from 'supertest';
 import { createApp } from '../../src/app';
@@ -10,6 +11,7 @@ const app = createApp({
     CORS_ORIGINS: 'http://allowed.test',
   }),
   logger: pino({ level: 'silent' }),
+  db: mongoose.createConnection(), // never opened, so it reports "disconnected"
 });
 
 describe('app', () => {
@@ -18,6 +20,13 @@ describe('app', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: 'ok' });
+  });
+
+  it('GET /health/ready returns 503 while the database is disconnected', async () => {
+    const res = await request(app).get('/health/ready');
+
+    expect(res.status).toBe(503);
+    expect(res.body).toEqual({ status: 'unavailable' });
   });
 
   it('sets security headers and hides the framework', async () => {
