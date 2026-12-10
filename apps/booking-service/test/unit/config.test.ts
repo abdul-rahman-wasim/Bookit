@@ -1,8 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { loadConfig } from '../../src/config';
-
-// Fake values only: tests never read a real .env file.
-const required = { MONGO_URI: 'mongodb://localhost:27017/bookit_test' };
+import { TEST_ENV as required } from '../helpers/config';
 
 describe('loadConfig', () => {
   it('applies defaults when only required variables are set', () => {
@@ -12,6 +10,7 @@ describe('loadConfig', () => {
       LOG_LEVEL: 'info',
       MONGO_URI: required.MONGO_URI,
       CORS_ORIGINS: ['http://localhost:5173'],
+      JWT_SECRET: required.JWT_SECRET,
     });
   });
 
@@ -26,6 +25,10 @@ describe('loadConfig', () => {
 
   it('rejects a connection string that is not MongoDB', () => {
     expect(() => loadConfig({ MONGO_URI: 'postgres://localhost/db' })).toThrow(/MONGO_URI/);
+  });
+
+  it('rejects a JWT secret shorter than 32 characters', () => {
+    expect(() => loadConfig({ ...required, JWT_SECRET: 'secret' })).toThrow(/JWT_SECRET/);
   });
 
   it('reports every invalid variable at once', () => {

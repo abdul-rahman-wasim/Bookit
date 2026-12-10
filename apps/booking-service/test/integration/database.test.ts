@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { pino } from 'pino';
 import request from 'supertest';
 import { createApp } from '../../src/app';
-import { loadConfig } from '../../src/config';
 import { UserModel } from '../../src/modules/users/user.model';
+import { testConfig } from '../helpers/config';
 import { startTestDb } from '../helpers/db';
 
 let testDb: Awaited<ReturnType<typeof startTestDb>>;
@@ -20,7 +20,7 @@ afterAll(async () => {
 describe('with a real database', () => {
   it('GET /health/ready returns 200 while connected', async () => {
     const app = createApp({
-      config: loadConfig({ MONGO_URI: 'mongodb://localhost:27017/bookit_test' }),
+      config: testConfig(),
       logger: pino({ level: 'silent' }),
       db: testDb.db,
     });
