@@ -137,6 +137,20 @@ bookit/
 └── README.md
 ```
 
+## Testing strategy
+
+Test behaviour that would hurt if it broke, not every function. Most tests go through HTTP with Supertest (the "testing trophy": integration first), because that is how clients use the API and it survives refactors.
+
+**Always test:**
+- Business rules: slot grid and double booking (R1), cancel rules, pagination limits.
+- Security: authentication, roles, ownership checks (R6), operator injection (R8), login rate limit.
+- Reliability: the outbox write and relay, the idempotent consumer (R2), poison-message handling (R3).
+- Each contract boundary once: request validation gives a 400, and responses don't leak fields such as `passwordHash`.
+
+**Unit-test only** pure logic with many cases (e.g. slot calculation, error classification).
+
+**Don't test:** framework or library behaviour (Express routing, helmet's header list), plain wiring, or trivial code. One happy path plus the meaningful failure cases per endpoint; no coverage target.
+
 ## Milestones
 
 - [ ] **a.** Booking service: monorepo scaffold, contracts, Express setup, models, auth, CRUD, validation, embedded outbox write, tests
