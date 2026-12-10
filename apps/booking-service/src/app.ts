@@ -1,15 +1,17 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import type { Connection } from 'mongoose';
 import type { Logger } from 'pino';
 import type { Config } from './config';
+import { isConnected } from './db';
 import { AppError } from './lib/errors';
 import { errorHandler } from './middleware/error-handler';
 
-type AppDeps = { config: Config; logger: Logger };
+type AppDeps = { config: Config; logger: Logger; db: Connection };
 
 // Builds the app without starting a server, so tests can call it directly with Supertest.
-export function createApp({ config, logger }: AppDeps): Express {
+export function createApp({ config, logger, db }: AppDeps): Express {
   const app = express();
 
   // Middleware runs in the order it is registered, for every request.
@@ -20,6 +22,13 @@ export function createApp({ config, logger }: AppDeps): Express {
   // Liveness: the process is up and serving requests. Says nothing about the database.
   app.get('/health/live', (_req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  // Readiness: can this instance serve real traffic right now? False while the database
+  // connection is down, so the load balancer stops sending requests here until it recovers.
+  app.get('/health/ready', (_req, res) => {
+    const ready = isConnected(db);
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
   });
 
   // Reached only when no route matched.
