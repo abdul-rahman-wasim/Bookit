@@ -72,7 +72,7 @@ Local AWS: LocalStack (:4566) for S3, SQS, SNS, Lambda and EventBridge.
 | Collection | Fields | Indexes |
 |---|---|---|
 | users | email (lowercased), passwordHash, name, role, timestamps | unique `email` |
-| services | name, description, durationMinutes, priceCents, active, timestamps | `{active, name}` |
+| services | name, description, durationMinutes, priceCents, active, timestamps | `{active, name, _id}` |
 | bookings | userId, serviceId, startsAt, endsAt (UTC), status `confirmed\|cancelled`, attachments[], pendingEvents[], outboxLockedUntil, timestamps | partial unique `{serviceId, startsAt}` where confirmed; `{userId, startsAt}`; `{status, startsAt}`; an index for finding bookings with pending events |
 | notifications | eventId, type, bookingId, channel, recipient, status `processing\|sent\|failed`, attempts, lastError, sentAt, createdAt | unique `eventId`; TTL on `createdAt` (90 days) |
 

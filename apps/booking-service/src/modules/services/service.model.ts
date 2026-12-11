@@ -12,8 +12,8 @@ const serviceSchema = new Schema(
   { timestamps: true },
 );
 
-// Serves the public list: filter on active, sort by name.
-serviceSchema.index({ active: 1, name: 1 });
+// Serves the public list: filter on active, sort by name then _id.
+serviceSchema.index({ active: 1, name: 1, _id: 1 });
 
 export type ServiceDocument = HydratedDocument<InferSchemaType<typeof serviceSchema>>;
 export const ServiceModel = model('Service', serviceSchema);
