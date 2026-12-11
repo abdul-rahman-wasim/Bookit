@@ -71,3 +71,34 @@ describe('PATCH /api/v1/services/:id', () => {
     expect((await update(token, '64b7f0c2a1b2c3d4e5f60718', { active: false })).status).toBe(404);
   });
 });
+
+describe('GET /api/v1/services', () => {
+  const service = (name: string, active = true) => ({ ...haircut, name, active });
+
+  it('lists active services by name, without a token', async () => {
+    await ServiceModel.create([service('Shave'), service('Beard trim'), service('Perm', false)]);
+
+    const res = await request(app).get('/api/v1/services');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ page: 1, limit: 20, total: 2 });
+    expect((res.body as { data: { name: string }[] }).data.map((s) => s.name)).toEqual([
+      'Beard trim',
+      'Shave',
+    ]);
+  });
+
+  it('returns the requested page', async () => {
+    await ServiceModel.create([service('A'), service('B'), service('C')]);
+
+    const res = await request(app).get('/api/v1/services?page=2&limit=2');
+
+    expect(res.body).toMatchObject({ page: 2, limit: 2, total: 3, data: [{ name: 'C' }] });
+  });
+
+  it('rejects a limit above 100', async () => {
+    const res = await request(app).get('/api/v1/services?limit=101');
+
+    expect(res.status).toBe(400);
+  });
+});
