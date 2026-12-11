@@ -1,5 +1,6 @@
 import { AuthResponse, LoginRequest, RegisterRequest, User } from '@bookit/contracts/api';
 import { Router, type Response } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { mongo } from 'mongoose';
 import type { Config } from '../../config';
 import { AppError } from '../../lib/errors';
@@ -10,6 +11,18 @@ import { authenticate, currentUser } from '../../middleware/authenticate';
 import { toUser, UserModel, type UserDocument } from '../users/user.model';
 
 const DUPLICATE_KEY = 11000;
+
+// Per IP, in memory: each instance counts separately. Multi-instance needs a shared store (Redis).
+const loginLimiter = () =>
+  rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 10,
+    skipSuccessfulRequests: true, // only failed attempts count
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (_req, _res, next) =>
+      next(new AppError(429, 'Too many failed logins, try again later')),
+  });
 
 export function authRouter(config: Pick<Config, 'JWT_SECRET'>): Router {
   const router = Router();
@@ -38,7 +51,7 @@ export function authRouter(config: Pick<Config, 'JWT_SECRET'>): Router {
     respondWithToken(res, 201, user);
   });
 
-  router.post('/login', async (req, res) => {
+  router.post('/login', loginLimiter(), async (req, res) => {
     const { email, password } = LoginRequest.parse(req.body);
     const user = await UserModel.findOne({ email });
 

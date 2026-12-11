@@ -134,3 +134,21 @@ describe('GET /api/v1/auth/me', () => {
     expect(JSON.stringify(line)).not.toContain(token);
   });
 });
+
+describe('login rate limit', () => {
+  it('blocks an IP after 10 failed logins', async () => {
+    // Fresh app, so failures from other tests don't count.
+    const freshApp = createApp({ config: testConfig(), logger, db: testDb.db });
+    const attempt = () =>
+      request(freshApp).post('/api/v1/auth/login').send({ email: ann.email, password: 'wrong' });
+
+    for (let i = 0; i < 10; i++) {
+      expect((await attempt()).status).toBe(401);
+    }
+    const blocked = await attempt();
+
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers['content-type']).toMatch(/^application\/problem\+json/);
+    expect(blocked.headers['retry-after']).toBeDefined();
+  }, 30_000);
+});

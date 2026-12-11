@@ -191,6 +191,7 @@ Test behaviour that would hurt if it broke, not every function. Most tests go th
 - **LocalStack licensing:** check at milestone b whether the image now needs a (free) auth token.
 - **IAM is not enforced by LocalStack Community.** The policies are accurate documentation, mapped to EKS Pod Identity / IRSA in real AWS.
 - **Lambda → booking-service in LocalStack** needs `LAMBDA_DOCKER_NETWORK`. Fallback: invoke it manually with `awslocal`.
+- **Rate limit behind a proxy:** set `trust proxy` to the exact hop count (never `true`) when adding the ingress in milestone f; otherwise all clients share one IP, or spoofed `X-Forwarded-For` headers bypass the limit.
 
 ## Out of scope
 
