@@ -9,6 +9,7 @@ import { AppError } from './lib/errors';
 import { errorHandler } from './middleware/error-handler';
 import { requestLogger } from './middleware/request-logger';
 import { authRouter } from './modules/auth/auth.routes';
+import { servicesRouter } from './modules/services/service.routes';
 
 type AppDeps = { config: Config; logger: Logger; db: Connection };
 
@@ -34,6 +35,7 @@ export function createApp({ config, logger, db }: AppDeps): Express {
   });
 
   app.use('/api/v1/auth', authRouter(config));
+  app.use('/api/v1/services', servicesRouter(config));
 
   // No route matched.
   app.use((req, _res, next) => {

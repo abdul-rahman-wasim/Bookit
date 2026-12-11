@@ -4,7 +4,7 @@ import { model, Schema, type HydratedDocument, type InferSchemaType } from 'mong
 const serviceSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
-    description: { type: String, required: true, default: '', trim: true },
+    description: { type: String, default: '', trim: true },
     durationMinutes: { type: Number, required: true },
     priceCents: { type: Number, required: true },
     active: { type: Boolean, required: true, default: true },
