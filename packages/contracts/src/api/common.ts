@@ -3,7 +3,7 @@ import { z } from 'zod';
 // A Mongo ObjectId as it appears on the wire: 24 hex characters.
 export const ObjectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 
-// ISO-8601 with an explicit offset ('Z' or ±hh:mm). A time without a zone is ambiguous, so reject it.
+// ISO-8601 with a required offset; zone-less times are ambiguous.
 export const IsoDateTime = z.iso.datetime({ offset: true });
 
 // Query strings arrive as text, so coerce to numbers before checking bounds.

@@ -24,8 +24,7 @@ const server = app.listen(config.PORT, (error) => {
   logger.info({ port: config.PORT }, 'booking-service listening');
 });
 
-// Docker and Kubernetes send SIGTERM before stopping a container; Ctrl+C sends SIGINT.
-// Stop accepting new connections, let in-flight requests finish, then close the database.
+// SIGTERM (Docker/Kubernetes) or SIGINT (Ctrl+C): drain requests, then close the DB.
 function shutdown(signal: NodeJS.Signals): void {
   logger.info({ signal }, 'shutting down');
 
@@ -42,7 +41,7 @@ function shutdown(signal: NodeJS.Signals): void {
       });
   });
 
-  // If a request hangs, don't wait forever: the orchestrator would kill us anyway.
+  // Don't wait forever on a hung request.
   setTimeout(() => {
     logger.error('shutdown timed out, forcing exit');
     process.exit(1);

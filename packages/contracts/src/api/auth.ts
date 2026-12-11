@@ -7,15 +7,13 @@ export type Role = z.infer<typeof Role>;
 // Trim and lowercase first, so "Ann@Mail.com " and "ann@mail.com" are one account.
 const Email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
-// bcrypt ignores everything after 72 bytes, so longer passwords would be silently cut.
-// Count bytes, not characters: "é" is one character but two bytes.
+// bcrypt ignores bytes past 72; count bytes, not characters.
 const NewPassword = z
   .string()
   .min(8)
   .refine((value) => new TextEncoder().encode(value).length <= 72, 'Must be at most 72 bytes');
 
-// Strict objects reject unknown keys. A client sending {"role": "admin"} gets a 400,
-// so nobody can register themselves as an admin.
+// Strict: unknown keys like "role" are rejected (no self-made admins).
 export const RegisterRequest = z.strictObject({
   email: Email,
   password: NewPassword,
@@ -23,15 +21,14 @@ export const RegisterRequest = z.strictObject({
 });
 export type RegisterRequest = z.infer<typeof RegisterRequest>;
 
-// Login doesn't re-check the password policy: the policy may change after users signed up.
+// No policy check on login: the policy may change after sign-up.
 export const LoginRequest = z.strictObject({
   email: Email,
   password: z.string().min(1).max(1024),
 });
 export type LoginRequest = z.infer<typeof LoginRequest>;
 
-// The public view of a user. Response schemas use z.object, which drops unknown keys
-// when parsed, so a field like passwordHash can't reach the client.
+// z.object strips unknown keys on parse, so passwordHash can't leak.
 export const User = z.object({
   id: ObjectId,
   email: z.email(),

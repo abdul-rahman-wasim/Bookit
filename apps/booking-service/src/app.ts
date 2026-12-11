@@ -12,23 +12,22 @@ import { authRouter } from './modules/auth/auth.routes';
 
 type AppDeps = { config: Config; logger: Logger; db: Connection };
 
-// Builds the app without starting a server, so tests can call it directly with Supertest.
+// No listen() here, so Supertest can call the app directly.
 export function createApp({ config, logger, db }: AppDeps): Express {
   const app = express();
 
-  // Middleware runs in the order it is registered, for every request.
-  app.use(requestLogger(logger)); // first, so every request gets an id and is timed
-  app.use(helmet()); // security headers; also removes X-Powered-By: Express
-  app.use(cors({ origin: config.CORS_ORIGINS })); // only these browser origins may call the API
-  app.use(express.json({ limit: '100kb' })); // parse JSON bodies, reject oversized ones
+  // Middleware runs in registration order.
+  app.use(requestLogger(logger)); // first: request id and timing
+  app.use(helmet()); // security headers
+  app.use(cors({ origin: config.CORS_ORIGINS })); // browser origin allow-list
+  app.use(express.json({ limit: '100kb' })); // rejects bodies over 100 KB
 
-  // Liveness: the process is up and serving requests. Says nothing about the database.
+  // Liveness: the process is up. Ignores the database.
   app.get('/health/live', (_req, res) => {
     res.json({ status: 'ok' });
   });
 
-  // Readiness: can this instance serve real traffic right now? False while the database
-  // connection is down, so the load balancer stops sending requests here until it recovers.
+  // Readiness: 503 while the DB is down, so traffic skips this instance.
   app.get('/health/ready', (_req, res) => {
     const ready = isConnected(db);
     res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
@@ -36,7 +35,7 @@ export function createApp({ config, logger, db }: AppDeps): Express {
 
   app.use('/api/v1/auth', authRouter(config));
 
-  // Reached only when no route matched.
+  // No route matched.
   app.use((req, _res, next) => {
     next(new AppError(404, `No route for ${req.method} ${req.path}`));
   });

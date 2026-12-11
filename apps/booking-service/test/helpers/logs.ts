@@ -1,7 +1,6 @@
 import { createLogger } from '../../src/lib/logger';
 
-// A real logger (same redaction rules as production) that writes into an array,
-// so tests can assert on what was logged.
+// Real logger (production redaction) that writes into an array.
 export function captureLogs() {
   const lines: Record<string, unknown>[] = [];
   const logger = createLogger(

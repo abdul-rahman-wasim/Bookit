@@ -3,12 +3,10 @@ import { randomUUID } from 'node:crypto';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 
-// Accept a caller's id only if it is short and plain, so it can't inject junk into our logs.
+// Reuse a caller's id only if short and plain (no log injection).
 const SAFE_ID = /^[\w-]{1,64}$/;
 
-// Logs one line per request (method, url, status, duration) and gives every request an id.
-// The id is returned in the x-request-id header and later travels into SQS events, so one
-// id traces a request across services.
+// One log line per request, plus a request id that later travels into SQS events.
 export function requestLogger(logger: Logger) {
   return pinoHttp({
     logger,
@@ -18,7 +16,7 @@ export function requestLogger(logger: Logger) {
       res.setHeader('x-request-id', id);
       return id;
     },
-    // Probes hit health routes every few seconds; logging them would drown out real traffic.
+    // Skip health probes; they'd flood the logs.
     autoLogging: { ignore: (req) => req.url?.startsWith('/health') ?? false },
     // Evaluated at response end, after authenticate() set req.user. Logs the id, never the token.
     customProps: (req) => {

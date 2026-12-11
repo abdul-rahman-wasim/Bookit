@@ -23,7 +23,7 @@ export function authRouter(config: Pick<Config, 'JWT_SECRET'>): Router {
       user: toUser(user),
     });
 
-  // Always creates a customer: the strict schema rejects a "role" field (400).
+  // Always a customer: the strict schema rejects "role".
   router.post('/register', async (req, res) => {
     const { email, password, name } = RegisterRequest.parse(req.body);
     const passwordHash = await hashPassword(password);
@@ -42,8 +42,7 @@ export function authRouter(config: Pick<Config, 'JWT_SECRET'>): Router {
     const { email, password } = LoginRequest.parse(req.body);
     const user = await UserModel.findOne({ email });
 
-    // Run bcrypt even when the email is unknown (see DUMMY_HASH), then give one generic
-    // error for both cases, so attackers can't learn which emails have accounts.
+    // Always run bcrypt and return one generic error, so accounts can't be discovered.
     const passwordMatches = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !passwordMatches) {
       throw new AppError(401, 'Invalid email or password');
