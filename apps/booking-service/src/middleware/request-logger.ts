@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import { randomUUID } from 'node:crypto';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
@@ -19,6 +20,11 @@ export function requestLogger(logger: Logger) {
     },
     // Probes hit health routes every few seconds; logging them would drown out real traffic.
     autoLogging: { ignore: (req) => req.url?.startsWith('/health') ?? false },
+    // Evaluated at response end, after authenticate() set req.user. Logs the id, never the token.
+    customProps: (req) => {
+      const user = (req as Request).user;
+      return user ? { userId: user.id } : {};
+    },
     customLogLevel: (_req, res, error) => {
       if (error || res.statusCode >= 500) return 'error';
       if (res.statusCode >= 400) return 'warn';

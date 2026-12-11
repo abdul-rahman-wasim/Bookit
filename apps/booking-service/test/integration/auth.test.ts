@@ -1,17 +1,18 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from '@jest/globals';
-import { pino } from 'pino';
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { UserModel } from '../../src/modules/users/user.model';
 import { testConfig } from '../helpers/config';
 import { startTestDb } from '../helpers/db';
+import { captureLogs } from '../helpers/logs';
 
 let testDb: Awaited<ReturnType<typeof startTestDb>>;
 let app: ReturnType<typeof createApp>;
+const { logger, lines } = captureLogs();
 
 beforeAll(async () => {
   testDb = await startTestDb();
-  app = createApp({ config: testConfig(), logger: pino({ level: 'silent' }), db: testDb.db });
+  app = createApp({ config: testConfig(), logger, db: testDb.db });
 }, 120_000);
 
 afterEach(() => testDb.clear());
@@ -81,5 +82,55 @@ describe('POST /api/v1/auth/login', () => {
     const res = await login({ email: { $ne: 'nobody' }, password: ann.password });
 
     expect(res.status).toBe(400);
+  });
+});
+
+describe('GET /api/v1/auth/me', () => {
+  const registerAnn = async () => {
+    const res = await register(ann);
+    return (res.body as { token: string }).token;
+  };
+  const me = (token?: string) => {
+    const req = request(app).get('/api/v1/auth/me');
+    return token ? req.set('Authorization', `Bearer ${token}`) : req;
+  };
+
+  it('returns the current user, with the role read from the database', async () => {
+    const token = await registerAnn();
+    await UserModel.updateOne({ email: ann.email }, { $set: { role: 'admin' } });
+
+    const res = await me(token);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ email: ann.email, role: 'admin' });
+  });
+
+  it('rejects a missing or malformed token with a 401 and a Bearer challenge', async () => {
+    const missing = await me();
+    const malformed = await me('not-a-jwt');
+
+    expect(missing.status).toBe(401);
+    expect(missing.headers['www-authenticate']).toBe('Bearer');
+    expect(malformed.status).toBe(401);
+  });
+
+  it('rejects a token after the user’s token version is bumped', async () => {
+    const token = await registerAnn();
+    await UserModel.updateOne({ email: ann.email }, { $inc: { tokenVersion: 1 } });
+
+    const res = await me(token);
+
+    expect(res.status).toBe(401);
+  });
+
+  it('logs who made the request, but not the token', async () => {
+    const token = await registerAnn();
+    const res = await me(token);
+
+    const line = lines.find(
+      (entry) => (entry.req as { id?: string }).id === res.headers['x-request-id'],
+    );
+    expect(line).toMatchObject({ userId: (res.body as { id: string }).id });
+    expect(JSON.stringify(line)).not.toContain(token);
   });
 });
