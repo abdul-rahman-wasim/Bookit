@@ -1,10 +1,8 @@
 import mongoose from 'mongoose';
 
-// Mongoose keeps one shared connection that every model uses.
-// Fail fast if the database can't be reached within 5 seconds at startup.
+// Fail fast if MongoDB is unreachable for 5 s at startup.
 export async function connectDb(uri: string): Promise<mongoose.Connection> {
-  // Defence against operator injection: a filter value like { $gt: '' } is matched
-  // literally (wrapped in $eq) instead of being run as a query operator.
+  // Operator injection guard: { $gt: '' } in a filter is matched literally.
   mongoose.set('sanitizeFilter', true);
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5_000 });
   return mongoose.connection;

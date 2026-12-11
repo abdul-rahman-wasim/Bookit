@@ -3,14 +3,12 @@ import { model, Schema, type HydratedDocument, type InferSchemaType } from 'mong
 
 const userSchema = new Schema(
   {
-    // The unique index is the real guard against duplicate accounts: two registrations
-    // racing each other both pass a "does this email exist?" check, but only one insert wins.
+    // The unique index, not a lookup, stops racing duplicate sign-ups.
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     name: { type: String, required: true, trim: true },
     role: { type: String, enum: Role.options, required: true, default: 'customer' },
-    // Copied into every access token. Incrementing it revokes all of the user's tokens
-    // (logout everywhere, password change) without a server-side session store.
+    // Bump to revoke all of the user's tokens.
     tokenVersion: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },
@@ -20,7 +18,7 @@ export type UserRecord = InferSchemaType<typeof userSchema>;
 export type UserDocument = HydratedDocument<UserRecord>;
 export const UserModel = model('User', userSchema);
 
-// The public view of a user. Lists fields explicitly, so new internal fields stay internal.
+// Allow-list of public fields.
 export function toUser(user: UserDocument): User {
   return {
     id: user._id.toString(),

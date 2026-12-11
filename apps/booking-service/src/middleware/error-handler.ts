@@ -4,8 +4,7 @@ import { STATUS_CODES } from 'node:http';
 import { ZodError } from 'zod';
 import { AppError } from '../lib/errors';
 
-// Errors from Express's own middleware (e.g. invalid JSON, body too large) carry a
-// status and `expose: true` when their message is safe to show the client.
+// Express's own errors (bad JSON, body too large) set expose: true when safe to show.
 function isExposedHttpError(error: unknown): error is { status: number; message: string } {
   return (
     typeof error === 'object' &&
@@ -18,8 +17,7 @@ function isExposedHttpError(error: unknown): error is { status: number; message:
 }
 
 function toProblem(error: unknown): ProblemDetails {
-  // Handlers parse input with `Schema.parse(req.body)`; a failure lands here as a 400
-  // listing every invalid field, so a form can show all errors at once.
+  // Invalid input: 400 listing every failing field.
   if (error instanceof ZodError) {
     return {
       type: 'about:blank',
@@ -48,7 +46,7 @@ function toProblem(error: unknown): ProblemDetails {
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const problem = toProblem(error);
   if (problem.status >= 500) {
-    // The request logger logs this once, together with the request id.
+    // Logged once by the request logger, with the request id.
     res.err = error instanceof Error ? error : new Error(String(error));
   }
   res.status(problem.status).type('application/problem+json').json(problem);

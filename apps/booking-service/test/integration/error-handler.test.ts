@@ -6,8 +6,7 @@ import { errorHandler } from '../../src/middleware/error-handler';
 import { requestLogger } from '../../src/middleware/request-logger';
 import { captureLogs } from '../helpers/logs';
 
-// A tiny app with routes that fail on purpose, wired like the real one:
-// request logger first, error handler last.
+// Wired like the real app: request logger first, error handler last.
 function appWithFailingRoutes() {
   const { logger, lines } = captureLogs();
 

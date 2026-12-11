@@ -12,7 +12,7 @@ describe('access tokens', () => {
     const token = signAccessToken(subject, secret);
 
     expect(verifyAccessToken(token, secret)).toEqual(subject);
-    // The payload is readable by anyone, so it must hold no personal data.
+    // The payload is public: no personal data.
     expect(Object.keys(jwt.decode(token) as object).sort()).toEqual(['exp', 'iat', 'sub', 'ver']);
   });
 

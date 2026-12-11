@@ -34,8 +34,7 @@ describe('with a real database', () => {
   it('treats an operator in a filter value as a literal, not a query', async () => {
     await UserModel.create({ email: 'ann@mail.test', passwordHash: 'x', name: 'Ann' });
 
-    // Without sanitizeFilter, { $ne: 'nobody' } would match Ann: the classic NoSQL login bypass.
-    // With it, the object is a literal value, which can't be cast to a string email.
+    // Without sanitizeFilter this would match Ann.
     await expect(UserModel.findOne({ email: { $ne: 'nobody' } })).rejects.toThrow(
       /Cast to string failed/,
     );
