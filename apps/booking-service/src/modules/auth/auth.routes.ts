@@ -1,4 +1,4 @@
-import { AuthResponse, LoginRequest, RegisterRequest } from '@bookit/contracts/api';
+import { AuthResponse, LoginRequest, RegisterRequest, User } from '@bookit/contracts/api';
 import { Router, type Response } from 'express';
 import { mongo } from 'mongoose';
 import type { Config } from '../../config';
@@ -6,6 +6,7 @@ import { AppError } from '../../lib/errors';
 import { DUMMY_HASH, hashPassword, verifyPassword } from '../../lib/password';
 import { sendJson } from '../../lib/respond';
 import { signAccessToken } from '../../lib/tokens';
+import { authenticate, currentUser } from '../../middleware/authenticate';
 import { toUser, UserModel, type UserDocument } from '../users/user.model';
 
 const DUPLICATE_KEY = 11000;
@@ -49,6 +50,10 @@ export function authRouter(config: Pick<Config, 'JWT_SECRET'>): Router {
     }
 
     respondWithToken(res, 200, user);
+  });
+
+  router.get('/me', authenticate(config), (req, res) => {
+    sendJson(res, 200, User, toUser(currentUser(req)));
   });
 
   return router;
